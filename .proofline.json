@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "gates": [
+    {
+      "name": "clean-install",
+      "command": ["corepack", "pnpm", "install", "--frozen-lockfile"],
+      "required": true
+    },
+    {
+      "name": "production-build",
+      "command": ["corepack", "pnpm", "build"],
+      "required": true
+    },
+    {
+      "name": "type-check",
+      "command": ["corepack", "pnpm", "exec", "tsc", "--noEmit"],
+      "required": true
+    },
+    {
+      "name": "lint",
+      "command": ["corepack", "pnpm", "lint"],
+      "required": true
+    },
+    {
+      "name": "production-smoke",
+      "command": ["sh", "-lc", "PORT=3018 corepack pnpm start >/tmp/livekit-proofline-server.log 2>&1 & pid=$!; trap 'kill $pid 2>/dev/null || true' EXIT; i=0; until curl -fsS http://127.0.0.1:3018/ >/tmp/livekit-proofline-home.html; do i=$((i+1)); test $i -lt 30 || { cat /tmp/livekit-proofline-server.log; exit 1; }; sleep 1; done; rg -q '<title>LiveKit Voice Agent' /tmp/livekit-proofline-home.html"],
+      "required": true
+    },
+    {
+      "name": "browser-e2e",
+      "command": ["corepack", "pnpm", "exec", "playwright", "test", "--project=chromium", "--reporter=line"],
+      "required": true
+    },
+    {
+      "name": "dependency-audit",
+      "command": ["corepack", "pnpm", "audit", "--audit-level", "low"],
+      "required": true
+    },
+    {
+      "name": "diff-check",
+      "command": ["sh", "-lc", "git diff --check && git diff --check 85454ecb3946891e3e6f1cc7f8a7c22f6520514a...HEAD"],
+      "required": true
+    },
+    {
+      "name": "sensitive-data-scan",
+      "command": ["bash", "scripts/scan-sensitive-data.sh"],
+      "required": true
+    }
+  ],
+  "include": [
+    ".proofline.json",
+    "app/**",
+    "components/**",
+    "e2e/**",
+    "next.config.ts",
+    "package.json",
+    "playwright.config.ts",
+    "pnpm-lock.yaml",
+    "scripts/scan-sensitive-data.sh"
+  ],
+  "deny": [
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "*.p12",
+    "node_modules/**",
+    ".next/**",
+    "test-results/**",
+    "playwright-report/**",
+    ".git/**",
+    ".claude/**",
+    ".codex/**",
+    ".cursor/**",
+    ".planning/**"
+  ],
+  "baseBranch": "main",
+  "publish": true,
+  "allowLocalRemote": false
+}
