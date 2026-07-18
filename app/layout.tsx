@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Public_Sans } from 'next/font/google';
 import localFont from 'next/font/local';
 import { headers } from 'next/headers';
@@ -41,10 +42,39 @@ interface RootLayoutProps {
   children: React.ReactNode;
 }
 
+function resolveMetadataBase(hdrs: Headers): URL {
+  const configuredUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (configuredUrl) {
+    try {
+      return new URL(configuredUrl);
+    } catch {
+      // Fall through to the request host when configuration is malformed.
+    }
+  }
+
+  const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host');
+  const protocol = hdrs.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
+  try {
+    return new URL(host ? `${protocol}://${host}` : 'http://localhost:3000');
+  } catch {
+    return new URL('http://localhost:3000');
+  }
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const hdrs = await headers();
+  const { pageTitle, pageDescription } = await getAppConfig(hdrs);
+
+  return {
+    metadataBase: resolveMetadataBase(hdrs),
+    title: pageTitle,
+    description: pageDescription,
+  };
+}
+
 export default async function RootLayout({ children }: RootLayoutProps) {
   const hdrs = await headers();
   const appConfig = await getAppConfig(hdrs);
-  const { pageTitle, pageDescription } = appConfig;
   const styles = getStyles(appConfig);
 
   return (
@@ -59,8 +89,6 @@ export default async function RootLayout({ children }: RootLayoutProps) {
     >
       <head>
         {styles && <style>{styles}</style>}
-        <title>{pageTitle}</title>
-        <meta name="description" content={pageDescription} />
         <ApplyThemeScript />
       </head>
       <body className="overflow-x-hidden">

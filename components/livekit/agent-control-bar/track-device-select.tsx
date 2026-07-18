@@ -29,7 +29,7 @@ const selectVariants = cva(
     variants: {
       size: {
         default: 'w-[180px]',
-        sm: 'w-auto',
+        sm: 'min-h-11 min-w-11 w-auto',
       },
     },
     defaultVariants: {
